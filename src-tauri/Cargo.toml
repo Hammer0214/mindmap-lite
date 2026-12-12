@@ -1,0 +1,20 @@
+[package]
+name = "mindmap-lite"
+version = "0.1.0"
+description = "A minimal local mind map app"
+authors = ["Liham"]
+edition = "2021"
+
+[lib]
+name = "mindmap_lite_lib"
+# Desktop-only: `cdylib` triggers a MinGW linker export-ordinal overflow on Windows.
+# `rlib` is enough for `main.rs` to link the library into the app binary.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
