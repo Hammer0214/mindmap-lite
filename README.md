@@ -1,8 +1,8 @@
 # MindMap Lite
 
-一个纯本地的 Windows 思维导图桌面应用，目标是平替 XMind 的基础功能：键盘或鼠标建树、自动布局、撤销重做、保存为自有 `.json` 文件、导出 SVG / PNG。
+一个纯本地的 Windows 思维导图桌面应用，目标是平替 XMind 的基础功能：键盘或鼠标建树、自动布局、撤销重做、保存为 XMind `.xmind` / FreeMind `.mm`，导出 SVG / PNG；旧版自有 `.json` 只读兼容。
 
-不做云同步、协作、AI、多结构（鱼骨图 / 时间轴等）、XMind 文件兼容，也不支持联系线、外框、标签、备注、图片等高级元素。
+不做云同步、协作、AI、多结构（鱼骨图 / 时间轴等），也不支持联系线、外框、标签、备注、图片等 XMind 高级元素。
 
 ## 功能
 
@@ -45,6 +45,14 @@ pnpm tauri build --no-bundle
 ```
 
 产物在 `src-tauri/target/release/mindmap-lite.exe`。
+
+生成 Windows 安装版（NSIS，当前用户安装，不需要管理员权限）：
+
+```bash
+pnpm tauri build
+```
+
+产物在 `src-tauri/target/release/bundle/nsis/MindMap Lite_0.3.1_x64-setup.exe`。安装器会写入 `HKCU\Software\MindMapLite`（安装路径 / 版本 / 安装模式），并给 `.xmind` / `.mm` 注册“Open with MindMap Lite”。完成页有一个可勾选的 **“Set MindMap Lite as default for .xmind and .mm”**；不勾选则**不修改系统默认打开程序**。静默安装可用 `setup.exe /S /DEFAULTASSOC` 主动设置默认关联。卸载时会清理这些注册表项；通过“打开方式”启动时会直接载入该文件。
 
 单独校验前端：
 
@@ -133,7 +141,7 @@ src/
 ├─ hooks/           键盘闭环、画布手势
 ├─ fileio/          草稿、Tauri 对话框与 fs、.xmind/.mm/.json 编解码、打开保存动作
 └─ export/          SVG 序列化、PNG 光栅化、导出动作
-src-tauri/          Tauri 2 配置、Rust 入口、capabilities 权限
+src-tauri/          Tauri 2 配置、Rust 入口、capabilities 权限、windows/hooks.nsh 安装器注册表钩子
 ```
 
 关键约束：节点用「字典 + `rootId`」存储而不是嵌套 `children` 树；所有修改树的动作都封装成命令；SVG 只消费 `LayoutResult` 的几何数据；文本用 `<text>/<tspan>`，编辑态用 HTML `textarea` overlay。

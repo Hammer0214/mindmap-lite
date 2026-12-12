@@ -1,7 +1,7 @@
 import { ask } from '@tauri-apps/plugin-dialog';
 import { useMindStore } from '../store/useMindStore';
 import { createEmptyDoc } from '../model/types';
-import { openDocFile, saveDocFile } from './tauri';
+import { docFromStartupFile, openDocFile, saveDocFile, takeStartupFile } from './tauri';
 import { writeDraft } from './draft';
 
 function errorText(error: unknown): string {
@@ -16,6 +16,21 @@ export async function openDocument(): Promise<void> {
     store.loadDoc(opened.doc, opened.path);
     writeDraft(opened.doc);
     store.setNotice('已打开文件');
+  } catch (error) {
+    store.setNotice(`打开失败：${errorText(error)}`);
+  }
+}
+
+/** 由 Windows“打开方式”传入的文件；Rust 侧只提供一次，StrictMode 下重复调用不会重复打开。 */
+export async function openStartupDocument(): Promise<void> {
+  const store = useMindStore.getState();
+  try {
+    const startupFile = await takeStartupFile();
+    if (!startupFile) return;
+    const doc = docFromStartupFile(startupFile);
+    store.loadDoc(doc, startupFile.path);
+    writeDraft(doc);
+    store.setNotice('已打开关联文件');
   } catch (error) {
     store.setNotice(`打开失败：${errorText(error)}`);
   }

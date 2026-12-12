@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readFile, readTextFile, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import type { MindDoc } from '../model/types';
@@ -21,6 +22,25 @@ type Format = 'xmind' | 'mm' | 'json';
 function formatFromPath(path: string): Format | null {
   const ext = path.split('.').pop()?.toLowerCase() ?? '';
   return ext === 'xmind' || ext === 'mm' || ext === 'json' ? ext : null;
+}
+
+export interface StartupFile {
+  path: string;
+  data: number[];
+}
+
+/** 读取安装器/文件关联启动时由 Rust 侧预加载的文件，只消费一次。 */
+export async function takeStartupFile(): Promise<StartupFile | null> {
+  return invoke<StartupFile | null>('take_startup_file');
+}
+
+export function docFromStartupFile(file: StartupFile): MindDoc {
+  const bytes = new Uint8Array(file.data);
+  const format = formatFromPath(file.path);
+  if (!format) throw new Error(`不支持的文件格式：${file.path}`);
+  if (format === 'xmind') return parseXmind(bytes);
+  const text = new TextDecoder().decode(bytes);
+  return format === 'mm' ? parseFreemind(text) : parseDoc(text);
 }
 
 export interface OpenedDoc {

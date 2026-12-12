@@ -10,6 +10,7 @@ import { layout } from './layout/layout';
 import { computeTransform } from './layout/view';
 import { useMindStore } from './store/useMindStore';
 import { writeDraft } from './fileio/draft';
+import { openStartupDocument } from './fileio/actions';
 
 export default function App() {
   useKeyboard();
@@ -68,6 +69,11 @@ export default function App() {
     const timer = window.setTimeout(() => useMindStore.getState().setNotice(null), 2600);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  // Windows“打开方式”启动时，Rust 侧会预载文件；这里只消费一次。
+  useEffect(() => {
+    void openStartupDocument();
+  }, []);
 
   const stageClassName = ['stage', spaceHeld ? 'can-pan' : '', panning ? 'panning' : '']
     .filter(Boolean)
