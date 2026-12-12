@@ -1,6 +1,17 @@
+# 依赖与构建产物
 node_modules
 dist
-*.local
-.DS_Store
 src-tauri/target
 src-tauri/gen
+
+# 本地环境
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+.tmp-*
+*.log
