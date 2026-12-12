@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { uid } from '../model/ids';
 import type { MindDoc, MindNode } from '../model/types';
+import { APP_VERSION } from '../model/version';
 
 /** 新版 XMind（Zen / 2020+）以 ZIP 内的 content.json 为准；旧版只有 content.xml。 */
 
@@ -28,7 +29,12 @@ function asTopic(value: unknown): XTopic | null {
     : undefined;
   return {
     title: typeof value.title === 'string' ? value.title : '',
-    collapsed: value.collapsed === true || value.branch === 'collapsed' || value.folded === true,
+    // 折叠的三种历史写法：collapsed:true / branch:"collapsed" / branch:"folded"（XMind 官方写 folded）
+    collapsed:
+      value.collapsed === true ||
+      value.branch === 'collapsed' ||
+      value.branch === 'folded' ||
+      value.folded === true,
     children,
   };
 }
@@ -57,7 +63,8 @@ function parseXmlTopic(element: Element): RawTopic {
     .filter((child) => localName(child) === 'topic');
   return {
     text: title?.textContent ?? '',
-    collapsed: false,
+    // 旧版 content.xml 用 branch="folded" 表达折叠（XMind 8 的写法）
+    collapsed: element.getAttribute('branch') === 'folded',
     children: topicsGroup.map(parseXmlTopic),
   };
 }
@@ -162,13 +169,20 @@ export function serializeXmind(doc: MindDoc): Uint8Array {
       id: sheetId,
       class: 'sheet',
       title: '思维导图',
-      rootTopic: { ...jsonTopic(doc, doc.rootId), structureClass: 'org.xmind.ui.logic.right' },
+      rootTopic: {
+        ...jsonTopic(doc, doc.rootId),
+        // 真实 XMind 26.x 写出的根主题带 class:"topic"（子主题不带），这里对齐
+        class: 'topic',
+        structureClass: 'org.xmind.ui.logic.right',
+      },
     },
   ];
+  // dataStructureVersion / layoutEngineVersion 与真实 XMind 26.04 文件保持一致，
+  // 避免 XMind 按旧版本语义做迁移判断。
   const metadata = {
-    creator: { name: 'MindMap Lite', version: '0.1.0' },
-    dataStructureVersion: '2.0',
-    layoutEngineVersion: '1.0',
+    creator: { name: 'MindMap Lite', version: APP_VERSION },
+    dataStructureVersion: '3',
+    layoutEngineVersion: '5',
   };
   const manifest = {
     'file-entries': {
