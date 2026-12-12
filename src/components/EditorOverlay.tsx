@@ -43,8 +43,13 @@ export function EditorOverlay({ result, transform }: Props) {
   if (!editingId || !node || !geo) return null;
 
   const { tx, ty, scale } = transform;
-  const left = tx + geo.x * scale;
-  const top = ty + geo.y * scale;
+  // 编辑框用 border-box（styles.css 的 `* { box-sizing: border-box }`），
+  // 而 2px 边框不随 scale 缩放：内容区 = width - 24*scale - 4。
+  // 节点矩形宽 = 文本宽 + 24，故这里补 4px 并整体左上偏移 2px，
+  // 内容区才精确等于文本区，否则长行会在编辑态多折一行并被 overflow:hidden 裁掉。
+  const BORDER = 2;
+  const left = tx + geo.x * scale - BORDER;
+  const top = ty + geo.y * scale - BORDER;
 
   const finish = (save: boolean) => {
     if (finished.current) return;
@@ -77,8 +82,8 @@ export function EditorOverlay({ result, transform }: Props) {
       style={{
         left,
         top,
-        width: geo.width * scale,
-        height: geo.height * scale,
+        width: geo.width * scale + BORDER * 2,
+        height: geo.height * scale + BORDER * 2,
         fontSize: 14 * scale,
         lineHeight: `${20 * scale}px`,
         padding: `${8 * scale}px ${12 * scale}px`,
