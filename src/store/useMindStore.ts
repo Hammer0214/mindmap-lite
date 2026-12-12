@@ -17,6 +17,8 @@ export interface ContextMenuState {
 
 interface MindState {
   doc: MindDoc;
+  /** 最近一次与磁盘/草稿一致的那份文档，用于把 dirty 算准（撤销回原状应当不再是脏的） */
+  savedDoc: MindDoc;
   filePath: string | null;
   dirty: boolean;
   selectedId: string | null;
@@ -29,7 +31,8 @@ interface MindState {
   setDoc: (doc: MindDoc) => void;
   loadDoc: (doc: MindDoc, filePath: string | null) => void;
   setFilePath: (filePath: string | null) => void;
-  setDirty: (dirty: boolean) => void;
+  /** 保存成功后调用：把当前 doc 记为"已落盘" */
+  markSaved: () => void;
   select: (id: string | null) => void;
   setEditing: (id: string | null) => void;
   openContextMenu: (menu: ContextMenuState) => void;
@@ -41,10 +44,13 @@ interface MindState {
   redo: () => void;
 }
 
+const UNDO_LIMIT = 200;
+
 const initialDoc = readDraft() ?? createEmptyDoc();
 
 export const useMindStore = create<MindState>((set) => ({
   doc: initialDoc,
+  savedDoc: initialDoc,
   filePath: null,
   dirty: false,
   selectedId: initialDoc.rootId,
@@ -58,6 +64,7 @@ export const useMindStore = create<MindState>((set) => ({
   loadDoc: (doc, filePath) =>
     set({
       doc,
+      savedDoc: doc,
       filePath,
       dirty: false,
       selectedId: doc.rootId,
@@ -68,7 +75,7 @@ export const useMindStore = create<MindState>((set) => ({
       redoStack: [],
     }),
   setFilePath: (filePath) => set({ filePath }),
-  setDirty: (dirty) => set({ dirty }),
+  markSaved: () => set((state) => ({ savedDoc: state.doc, dirty: false })),
   select: (id) => set({ selectedId: id }),
   setEditing: (id) =>
     set((state) => ({ editingId: id, contextMenu: id ? null : state.contextMenu })),
@@ -79,9 +86,9 @@ export const useMindStore = create<MindState>((set) => ({
   executeCommand: (command) => {
     command.do();
     set((state) => ({
-      undoStack: [...state.undoStack, command],
+      undoStack: [...state.undoStack, command].slice(-UNDO_LIMIT),
       redoStack: [],
-      dirty: true,
+      dirty: state.doc !== state.savedDoc,
     }));
   },
   undo: () =>
@@ -92,7 +99,7 @@ export const useMindStore = create<MindState>((set) => ({
       return {
         undoStack: state.undoStack.slice(0, -1),
         redoStack: [...state.redoStack, command],
-        dirty: true,
+        dirty: state.doc !== state.savedDoc,
       };
     }),
   redo: () =>
@@ -102,8 +109,8 @@ export const useMindStore = create<MindState>((set) => ({
       command.do();
       return {
         redoStack: state.redoStack.slice(0, -1),
-        undoStack: [...state.undoStack, command],
-        dirty: true,
+        undoStack: [...state.undoStack, command].slice(-UNDO_LIMIT),
+        dirty: state.doc !== state.savedDoc,
       };
     }),
 }));

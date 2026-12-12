@@ -8,9 +8,20 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** 会清空画布的操作前的统一拦截：有未保存修改时先问一次。 */
+async function confirmDiscard(action: string): Promise<boolean> {
+  const store = useMindStore.getState();
+  if (!store.dirty) return true;
+  return ask(`当前修改尚未保存，${action}会丢弃这些修改。继续？`, {
+    title: '有未保存的修改',
+    kind: 'warning',
+  });
+}
+
 export async function openDocument(): Promise<void> {
   const store = useMindStore.getState();
   try {
+    if (!(await confirmDiscard('打开其他文件'))) return;
     const opened = await openDocFile();
     if (!opened) return;
     store.loadDoc(opened.doc, opened.path);
@@ -42,7 +53,7 @@ export async function saveDocument(): Promise<void> {
     const savedPath = await saveDocFile(store.doc, store.filePath);
     if (!savedPath) return;
     store.setFilePath(savedPath);
-    store.setDirty(false);
+    store.markSaved();
     writeDraft(store.doc);
     store.setNotice('已保存到文件');
   } catch (error) {
@@ -56,7 +67,7 @@ export async function saveAsDocument(): Promise<void> {
     const savedPath = await saveDocFile(store.doc, store.filePath, true);
     if (!savedPath) return;
     store.setFilePath(savedPath);
-    store.setDirty(false);
+    store.markSaved();
     writeDraft(store.doc);
     store.setNotice('已另存为文件');
   } catch (error) {
@@ -66,11 +77,7 @@ export async function saveAsDocument(): Promise<void> {
 
 export async function newDocument(): Promise<void> {
   const store = useMindStore.getState();
-  const confirmed = await ask('新建会清空当前画布，未保存的内容将丢失。继续？', {
-    title: '新建画布',
-    kind: 'warning',
-  });
-  if (!confirmed) return;
+  if (!(await confirmDiscard('新建画布'))) return;
   const doc = createEmptyDoc();
   store.loadDoc(doc, null);
   writeDraft(doc);
