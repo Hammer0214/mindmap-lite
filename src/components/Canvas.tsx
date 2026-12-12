@@ -25,6 +25,12 @@ export function Canvas({ result, width, height, transform }: Props) {
       className="canvas"
       width={width}
       height={height}
+      onPointerDown={(event) => {
+        // 节点在自身 pointerdown 里 stopPropagation，所以能走到这里的只有空白处和连线
+        if (event.button !== 0) return;
+        closeContextMenu();
+        select(null);
+      }}
       onContextMenu={(event) => {
         event.preventDefault();
         closeContextMenu();
