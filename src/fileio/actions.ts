@@ -29,9 +29,23 @@ export async function saveDocument(): Promise<void> {
     store.setFilePath(savedPath);
     store.setDirty(false);
     writeDraft(store.doc);
-    store.setNotice('已保存');
+    store.setNotice('已保存到文件');
   } catch (error) {
     store.setNotice(`保存失败：${errorText(error)}`);
+  }
+}
+
+export async function saveAsDocument(): Promise<void> {
+  const store = useMindStore.getState();
+  try {
+    const savedPath = await saveDocFile(store.doc, store.filePath, true);
+    if (!savedPath) return;
+    store.setFilePath(savedPath);
+    store.setDirty(false);
+    writeDraft(store.doc);
+    store.setNotice('已另存为文件');
+  } catch (error) {
+    store.setNotice(`另存为失败：${errorText(error)}`);
   }
 }
 

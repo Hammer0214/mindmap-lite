@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useMindStore } from '../store/useMindStore';
-import { newDocument, openDocument, saveDocument } from '../fileio/actions';
+import { newDocument, openDocument, saveAsDocument, saveDocument } from '../fileio/actions';
 import { exportPng, exportSvg } from '../export/actions';
 
 interface Props {
@@ -63,6 +63,15 @@ export function Toolbar({ scale }: Props) {
           }}
         >
           保存
+        </button>
+        <button
+          type="button"
+          onClick={(event) => {
+            void saveAsDocument();
+            blurAfter(event);
+          }}
+        >
+          另存为
         </button>
         <button
           type="button"

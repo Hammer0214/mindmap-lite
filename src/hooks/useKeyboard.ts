@@ -7,7 +7,7 @@ import {
   deleteNode,
   startEditing,
 } from '../commands/nodeActions';
-import { openDocument, saveDocument } from '../fileio/actions';
+import { openDocument, saveAsDocument, saveDocument } from '../fileio/actions';
 
 export function useKeyboard(): void {
   useEffect(() => {
@@ -15,6 +15,11 @@ export function useKeyboard(): void {
       const ctrl = event.ctrlKey || event.metaKey;
 
       // 保存/打开在编辑态也可用，先于输入元素拦截判断
+      if (ctrl && event.shiftKey && (event.key === 's' || event.key === 'S')) {
+        event.preventDefault();
+        void saveAsDocument();
+        return;
+      }
       if (ctrl && (event.key === 's' || event.key === 'S')) {
         event.preventDefault();
         void saveDocument();

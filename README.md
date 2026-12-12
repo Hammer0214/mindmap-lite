@@ -10,7 +10,7 @@
 - **纯鼠标操作**：选中节点后出现 `+` / `⋯` 快捷按钮，右键节点打开完整菜单；双击改文字，节点右侧按钮折叠
 - **自动布局**：根节点在左、子节点向右，父节点在子块中垂直居中，节点最大宽 240px 自动换行，窗口缩放后重新排布
 - **撤销重做**：命令模式 `{ do(), undo() }`，撤销栈存命令对象而不是整棵树的快照
-- **文件能力**：系统对话框保存 / 打开 `.json`，500ms 防抖草稿自动恢复到 `localStorage`
+- **文件能力**：系统对话框保存 / 打开 `.xmind` 与 `.mm`，旧版 `.json` 只读兼容；500ms 防抖草稿自动恢复到 `localStorage`
 - **画布操作**：`Ctrl + 滚轮` 以光标为锚点缩放（20%–300%），空格 + 拖拽或中键拖拽平移
 - **导出**：整张导图导出 SVG；PNG 为 2 倍分辨率，不随当前画布缩放变化
 
@@ -70,7 +70,7 @@ pnpm build       # tsc && vite build
 | 编辑框内 `Esc` | 取消修改 |
 | `Esc` | 退出编辑 / 关闭右键菜单 |
 | `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | 撤销 / 重做 |
-| `Ctrl+S` / `Ctrl+O` | 保存 / 打开 |
+| `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+O` | 保存 / 另存为 / 打开 |
 | `Ctrl+滚轮` | 缩放画布 |
 | 空格 + 拖拽 / 中键拖拽 | 平移画布 |
 
@@ -79,37 +79,46 @@ pnpm build       # tsc && vite build
 1. 单击节点选中，右上角出现 `+`（新建子主题）和 `⋯`（更多操作）。
 2. 右键节点打开菜单：新建子主题 / 同级、编辑、折叠展开、删除。根节点上无效项会自动置灰。
 3. 所有菜单操作都可撤销，与键盘走同一套命令。
-4. 顶部工具栏负责新建、打开、保存、导出、撤销、重做和缩放比例。
+4. 顶部工具栏负责新建、打开、保存、另存为、导出、撤销、重做和缩放比例。
 
 ### 保存与导出
 
-- 编辑内容 500ms 后自动写入本机草稿，下次启动恢复；草稿不包含文件路径，重启后需重新选择保存位置，避免覆盖用户未确认的文件。
-- `.json` 保存后再次保存直接覆写同一文件；打开时会校验并修复损坏结构（丢弃悬空 children、不可达节点，重建 `parentId`）。
+- 默认保存为 **XMind `.xmind`**，也可选 **FreeMind / Freeplane `.mm`**；「另存为」或 `Ctrl+Shift+S` 可随时切换格式。已有文件再次保存会直接覆写。
+- 打开支持 `.xmind`、`.mm`，以及旧版 `.json`（只读兼容，不再作为保存目标）。`.xmind` 新版读 `content.json`，旧版回退到 `content.xml`；不支持的联系线、标签、样式等元素会在导入时丢弃。
+- 编辑内容 500ms 后自动写入本机草稿，下次启动恢复；草稿是内部存储，不暴露给用户文件。
 - 导出的是**整张导图**而不是当前视口，四周留 40px 白边；折叠的子树不会出现在结果中。
 
 文件格式：
 
+`.xmind` 是 ZIP 包，核心是 `content.json` 中的主题树：
+
 ```json
-{
-  "version": 1,
-  "rootId": "root",
-  "nodes": {
-    "root": {
-      "id": "root",
-      "parentId": null,
-      "children": ["a"],
-      "text": "中心主题",
-      "collapsed": false
-    },
-    "a": {
-      "id": "a",
-      "parentId": "root",
-      "children": [],
-      "text": "分支 A",
-      "collapsed": false
+[
+  {
+    "id": "sheet-1",
+    "class": "sheet",
+    "title": "思维导图",
+    "rootTopic": {
+      "id": "topic-root",
+      "title": "中心主题",
+      "structureClass": "org.xmind.ui.logic.right",
+      "children": {
+        "attached": [{ "id": "topic-a", "title": "分支 A" }]
+      }
     }
   }
-}
+]
+```
+
+`.mm` 是 FreeMind / Freeplane 的 XML：
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0.1">
+  <node TEXT="中心主题">
+    <node TEXT="分支 A" />
+  </node>
+</map>
 ```
 
 ## 项目结构
@@ -122,7 +131,7 @@ src/
 ├─ layout/          文本测量、layout(doc)、视口变换（纯函数）
 ├─ components/      Toolbar / Canvas / NodeView / EditorOverlay / 右键菜单 / 浮动按钮
 ├─ hooks/           键盘闭环、画布手势
-├─ fileio/          草稿、Tauri 对话框与 fs、打开保存动作
+├─ fileio/          草稿、Tauri 对话框与 fs、.xmind/.mm/.json 编解码、打开保存动作
 └─ export/          SVG 序列化、PNG 光栅化、导出动作
 src-tauri/          Tauri 2 配置、Rust 入口、capabilities 权限
 ```
