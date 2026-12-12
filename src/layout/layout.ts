@@ -46,16 +46,28 @@ export function layout(doc: MindDoc): LayoutResult {
     measured.set(node.id, { width: m.width, height: m.height, lines: m.lines });
   }
 
+  // 子树高度会被父级多次重复求值（立体块累加 + 逐个放置），
+  // 记忆化后整体从 O(n²) 降到 O(n)，语义完全不变。
+  const heightCache = new Map<string, number>();
+
   const subtreeHeight = (id: string): number => {
+    const cached = heightCache.get(id);
+    if (cached !== undefined) return cached;
     const node: MindNode = doc.nodes[id];
     const m = measured.get(id)!;
-    if (node.collapsed || node.children.length === 0) return m.height;
-    let sum = 0;
-    node.children.forEach((childId, i) => {
-      sum += subtreeHeight(childId);
-      if (i < node.children.length - 1) sum += SIBLING_GAP;
-    });
-    return Math.max(m.height, sum);
+    let height: number;
+    if (node.collapsed || node.children.length === 0) {
+      height = m.height;
+    } else {
+      let sum = 0;
+      node.children.forEach((childId, i) => {
+        sum += subtreeHeight(childId);
+        if (i < node.children.length - 1) sum += SIBLING_GAP;
+      });
+      height = Math.max(m.height, sum);
+    }
+    heightCache.set(id, height);
+    return height;
   };
 
   const nodes: LayoutNode[] = [];
