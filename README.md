@@ -52,7 +52,7 @@ pnpm tauri build --no-bundle
 pnpm tauri build
 ```
 
-产物在 `src-tauri/target/release/bundle/nsis/MindMap Lite_0.3.1_x64-setup.exe`。安装器会写入 `HKCU\Software\MindMapLite`（安装路径 / 版本 / 安装模式），并给 `.xmind` / `.mm` 注册“Open with MindMap Lite”。完成页有一个可勾选的 **“Set MindMap Lite as default for .xmind and .mm”**；不勾选则**不修改系统默认打开程序**。静默安装可用 `setup.exe /S /DEFAULTASSOC` 主动设置默认关联。卸载时会清理这些注册表项；通过“打开方式”启动时会直接载入该文件。
+产物在 `src-tauri/target/release/bundle/nsis/MindMap Lite_0.3.2_x64-setup.exe`。安装器会写入 `HKCU\Software\MindMapLite`（安装路径 / 版本 / 安装模式），并给 `.xmind` / `.mm` 注册“Open with MindMap Lite”。完成页有一个可勾选的 **“Set MindMap Lite as default for .xmind and .mm”**；不勾选则**不修改系统默认打开程序**。静默安装可用 `setup.exe /S /DEFAULTASSOC` 主动设置默认关联。卸载时会清理这些注册表项；通过“打开方式”启动时会直接载入该文件。
 
 单独校验前端：
 

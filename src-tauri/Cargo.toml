@@ -1,6 +1,6 @@
 [package]
 name = "mindmap-lite"
-version = "0.3.1"
+version = "0.3.2"
 description = "A minimal local mind map app"
 authors = ["Liham"]
 edition = "2021"

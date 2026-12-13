@@ -3,7 +3,7 @@
 ; Registers "Open with MindMap Lite" for .xmind / .mm, with an optional
 ; finish-page checkbox to also make MindMap Lite the default handler.
 
-!define MML_VERSION "0.3.1"
+!define MML_VERSION "0.3.2"
 !define MML_APP_KEY "MindMapLite"
 !define MML_CAPABILITIES_KEY "Software\MindMapLite\Capabilities"
 !define MML_XMIND_PROGID "MindMapLite.XMind"
